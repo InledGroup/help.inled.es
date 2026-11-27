@@ -360,6 +360,81 @@ Grid(
 
 ---
 
+### 4.1.1 Apple Liquid Glass & Vibrancy Components
+
+PulsarUI provides direct, first-class primitives for visionOS and macOS Tahoe **Liquid Glass** translucent materials. These elements feature dynamic backdrop blur, specular refraction, 1px highlight strokes, and vibrancy:
+
+#### `GlassCard` (Frosted Vibrancy Container)
+A depth container rendered with real-time backdrop blur and translucent acrylic tinting.
+
+```python
+GlassCard(
+    child,                   # Single view node (e.g. VStack)
+    material="glass",        # Material: 'glass', 'acrylic', 'hud', 'clear'
+    corner_radius=18,        # Rounded corner radius in pixels
+    border_highlight=True,   # Specular top/outer edge highlight stroke
+    inset=16                 # Internal content padding
+)
+```
+
+**Example:**
+```python
+GlassCard(
+    VStack([
+        Label("Panel de Control Traslúcido", font="headline"),
+        Label("El fondo del escritorio se difumina en tiempo real tras esta tarjeta.", color="secondary"),
+    ], spacing=8),
+    corner_radius=20,
+    inset=18
+)
+```
+
+---
+
+#### `LiquidGlassBar` (Floating Pill Toolbar)
+A floating navigation capsule or toolbar styled like Apple's visionOS and macOS Tahoe floating control strips.
+
+```python
+LiquidGlassBar(
+    children=[...],          # Horizontal toolbar buttons and controls
+    spacing=12,              # Spacing between actions
+    corner_radius=24,        # High-curvature pill radius
+    padding=(8, 16)          # (vertical, horizontal) padding
+)
+```
+
+**Example:**
+```python
+LiquidGlassBar([
+    Button("Atrás", id="back", icon="chevron.left", role="borderless"),
+    Spacer(),
+    Label("Documento Sin Título", font="headline"),
+    Spacer(),
+    GlassButton("Compartir", id="share", icon="square.and.arrow.up"),
+], spacing=10)
+```
+
+---
+
+#### `GlassButton` (Specular Glass Pill Button)
+An authentic macOS-style pill button featuring a translucent dark glass background, smooth pill curvature, and a delicate 1px border highlight (avoiding heavy beveled relief).
+
+```python
+GlassButton(
+    title,                   # Button label
+    id="btn_id",             # Event handler identifier
+    icon="play",             # Optional SF Symbol icon
+    prominent=False          # Whether to apply accent glow
+)
+```
+
+**Example:**
+```python
+GlassButton("Desconectar", id="btn_disconnect", icon="xmark")
+```
+
+---
+
 #### `Spacer` & `Divider`
 - `Spacer()`: Flexibly expands to consume all available space along the parent stack's axis.
 - `Divider()`: A 1-pixel hairline separator styled to match the active light or dark theme.
