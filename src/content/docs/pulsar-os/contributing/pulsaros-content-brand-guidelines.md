@@ -28,9 +28,8 @@ Thanks to everyone who's eager to start sharing videos and previews of PulsarOS.
 
 * **No hard release dates:** Don't share specific release dates on your own. Timelines are agreed upon together before going public.
 
-* **Avoid generic AI-generated content:** Especially for anything meant for official channels, don't use AI-generated videos, robotic voiceovers, or fake mockups pretending to be real system screenshots.
+* **Avoid generic AI-generated content:** No AI slopp, basically. AI can make videos, but not say false things or make slop.
 
-* **Clean captures:** When recording the desktop or an app, make sure it's in good resolution, free of obvious visual glitches, and shows real functionality.
 
 ## 3. Proposals for Official Channels
 
