@@ -39,4 +39,11 @@ If you've put together a clip or promo concept and want it featured on the offic
 
 2. **We'll review it as a team** to make sure it accurately represents 2.0 and fits the project's identity.
 
-3. **Publication:** Once agreed upon and polished, it goes out on the official channels with full credit for your work.
+3. **Publication:** Once agreed upon and polished, it goes out on the official channels with full credit for your work.  
+
+## 4. Legal and Official Accounts
+
+**PulsarOS** is a project whose brand identity belongs to **Inled Group**, a registered trademark.
+
+- **No unauthorized brand accounts:** Creating social media accounts (TikTok, Instagram, YouTube, X, etc.) that impersonate or operate under the **PulsarOS** or **Inled Group** name/logo is strictly prohibited—even if done in good faith. Any account using the PulsarOS name must be created and controlled exclusively by Inled Group staff.
+- **Copyright and third-party assets:** All content submitted for publication on official channels must be free of copyright violations (especially regarding background music, stock footage, and third-party assets). Content containing unlicensed copyrighted material or unauthorized/pirated software will not be published.
