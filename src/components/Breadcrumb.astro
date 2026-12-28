@@ -13,9 +13,9 @@ const isHome = trail.length === 0;
 ---
 
 {!isHome && (
-  <nav class="breadcrumb" aria-label="Miga de pan">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
     <ol>
-      <li><a href="/">Inicio</a></li>
+      <li><a href="/">Home</a></li>
       {trail.map((slug, i) => (
         <li>
           <a href={`/docs/${trail.slice(0, i + 1).join("/")}/`}>{titleize(slug)}</a>

@@ -10,7 +10,7 @@ interface Props {
 
 const { node, activePath } = Astro.props;
 
-const open = node.kind === "folder" && (activePath === "/" || activePath.startsWith(node.href));
+const open = node.kind === "folder" && activePath.startsWith(node.href);
 const isActive = node.href === activePath;
 ---
 

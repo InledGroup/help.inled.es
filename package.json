@@ -11,7 +11,8 @@
   "dependencies": {
     "@astrojs/markdown-remark": "^6.0.0",
     "@astrojs/sitemap": "^3.7.4",
-    "astro": "^5.18.2"
+    "astro": "^5.18.2",
+    "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "ws": "^8.22.0"

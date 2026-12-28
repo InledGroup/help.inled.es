@@ -12,6 +12,7 @@ export type DocLeaf = {
   href: string; // URL pública /docs/a/b/doc/
   title: string;
   subtitle?: string;
+  description?: string;
   excerpt: string;
   depth: number;
 };
@@ -78,7 +79,7 @@ function excerptOf(raw: string, len = 160): string {
 export interface DocsEntryLike {
   id: string; // "a/b/doc.md" o "a/b" (el loader colapsa index.md al id de carpeta)
   body: string; // markdown crudo
-  data: { title: string; subtitle?: string };
+  data: { title: string; subtitle?: string; description?: string };
 }
 
 /** href de un documento: /docs/a/b/doc/ */
@@ -137,6 +138,7 @@ export function buildTree(entries: DocsEntryLike[]): DocsTree {
       href: isIndex ? node.href : docHref(node.path, docSlug),
       title: e.data.title || (isIndex ? node.title : titleize(docSlug)),
       subtitle: e.data.subtitle,
+      description: e.data.description,
       excerpt: excerptOf(e.body),
       depth: node.depth + 1,
     };
@@ -205,4 +207,26 @@ export function findFolder(tree: DocsTree, segs: string[]): FolderNode | undefin
     node = next;
   }
   return node;
+}
+
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Índice completo y anidado (páginas y subpáginas) de una carpeta, como HTML. */
+export function renderIndex(folder: FolderNode): string {
+  const count = (f: FolderNode): number => f.docs.filter((d) => d.slug !== "index").length + f.children.reduce((n, c) => n + count(c), 0);
+  const desc = (t?: string) => escHtml((t || "").slice(0, 160));
+  const list = (f: FolderNode): string => {
+    const items = [
+      ...f.docs
+        .filter((d) => d.slug !== "index")
+        .map((d) => `<li><a class="di" href="${d.href}"><strong>${escHtml(d.title)}</strong>${d.subtitle || d.description ? `<small>${desc(d.subtitle || d.description)}</small>` : ""}</a></li>`),
+      ...f.children.map((c) => {
+        const idx = c.docs.find((d) => d.slug === "index");
+        const inner = list(c);
+        return `<li class="folder"><a class="di" href="${c.href}"><strong data-count="${count(c)} ${count(c) === 1 ? "page" : "pages"}">${escHtml(c.title)}</strong>${c.subtitle || idx?.description ? `<small>${desc(c.subtitle || idx?.description)}</small>` : ""}</a>${inner}</li>`;
+      }),
+    ];
+    return items.length ? `<ul>${items.join("")}</ul>` : "";
+  };
+  return list(folder).replace(/^<ul>/, '<ul class="doc-index">');
 }

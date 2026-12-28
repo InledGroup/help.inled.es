@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import Docs from "../../layouts/Docs.astro";
-import { buildTree, findFolder, docHref } from "../../lib/tree";
+import { buildTree, findFolder, renderIndex } from "../../lib/tree";
 
 export async function getStaticPaths() {
   const entries = await getCollection("docs");
@@ -37,9 +37,10 @@ const entries = await getCollection("docs");
 const tree = buildTree(entries);
 
 const rawSegs = entry.id.replace(/\.md$/, "").split("/");
-const isIndex = rawSegs[rawSegs.length - 1] === "index";
+// el loader colapsa "a/b/index.md" al id "a/b": es un índice si existe esa carpeta en el árbol
+const isIndex = kind === "index" || rawSegs[rawSegs.length - 1] === "index" || !!findFolder(tree, rawSegs);
 const pagePath = rawSegs;
-const folderTrail = rawSegs.slice(0, -1); // carpetas ancestro
+const folderTrail = isIndex ? rawSegs.filter((x) => x !== "index") : rawSegs.slice(0, -1); // carpetas ancestro (en un índice, la propia carpeta)
 const title = entry.data.title || "Inled Docs";
 const description = entry.data.subtitle || entry.data.description || title;
 const SITE_URL = Astro.site ?? new URL("https://help.inled.es");
@@ -50,23 +51,11 @@ const toc = !isIndex && tocItems.length >= 2
   ? `<ul>${tocItems.map((h) => `<li class="toc-l${h.depth}"><a href="#${h.slug}">${h.text}</a></li>`).join("")}</ul>`
   : undefined;
 
-/* cards del índice de carpeta */
-let cards: { icon: string; title: string; desc: string; href: string }[] = [];
+/* índice completo (páginas y subpáginas) de la carpeta */
+let indexHtml = "";
 if (isIndex) {
   const folder = findFolder(tree, folderTrail);
-  if (folder) {
-    cards = [
-      ...folder.docs
-        .filter((d) => d.slug !== "index")
-        .map((d) => ({ icon: "📄", title: d.title, desc: d.subtitle || d.excerpt, href: docHref(folder.path, d.slug) })),
-      ...folder.children.map((c) => ({
-        icon: "📁",
-        title: c.title,
-        desc: c.subtitle || `${c.docs.length + c.children.length} secciones`,
-        href: c.href,
-      })),
-    ];
-  }
+  if (folder) indexHtml = renderIndex(folder);
 }
 
 const jsonLd = [
@@ -96,24 +85,12 @@ const jsonLd = [
 ];
 ---
 
-<Docs tree={tree} title={title} description={description} trail={folderTrail} toc={toc} jsonLd={jsonLd}>
+<Docs tree={tree} title={title} description={description} trail={isIndex ? folderTrail.slice(0, -1) : folderTrail} toc={toc} jsonLd={jsonLd}>
   {isIndex ? (
     <>
       <h1>{title}</h1>
       {entry.data.subtitle && <p class="page-subtitle">{entry.data.subtitle}</p>}
-      {cards.length > 0 && (
-        <div class="card-grid">
-          {cards.map((c) => (
-            <a class="card" href={c.href}>
-              <span class="card-icon">{c.icon}</span>
-              <span class="card-body">
-                <strong>{c.title}</strong>
-                <small>{c.desc}</small>
-              </span>
-            </a>
-          ))}
-        </div>
-      )}
+      {indexHtml && <Fragment set:html={indexHtml} />}
       <Content />
     </>
   ) : (

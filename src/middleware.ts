@@ -14,18 +14,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // segs: "docs/pulsar-os/mac-edition" | "" (raíz)
   let segs = pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
-  segs = segs.filter((s) => s !== "docs");
+  segs = segs.filter((s) => s !== "docs" && s !== "index.md");
   const mdPath = segs.length === 0 ? "" : segs.join("/");
 
-  // id en la colección: "" → "index.md"; "a/b" → "a/b/index.md"; "a/b/doc" → "a/b/doc.md"
-  const segsArr = mdPath ? mdPath.split("/") : [];
-  const id =
-    segsArr.length === 0
-      ? "index.md"
-      : [...segsArr.slice(0, -1), segsArr[segsArr.length - 1] + ".md"].join("/");
+  // el loader colapsa "a/b/index.md" al id "a/b": probamos todas las formas posibles
+  const base = mdPath;
+  const candidates = base
+    ? [`${base}.md`, base, `${base}/index.md`, `${base}/index`]
+    : ["index.md", "index"];
 
   const entries = await getCollection("docs");
-  let entry = entries.find((e) => e.id === id);
+  const entry = candidates.map((id) => entries.find((e) => e.id === id)).find(Boolean);
   if (!entry) return next(); // deja que el 404 actúe
 
   return new Response(entry.body ?? "", {

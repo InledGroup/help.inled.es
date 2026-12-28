@@ -1,0 +1,124 @@
+---
+/**
+ * Versión "lite" (/m/...): HTML plano, sin JS, sin CSS moderno, pensada para
+ * navegadores antiguos y móviles básicos (Nokia, Opera Mini, S40…).
+ * Mismas URLs que el sitio normal con el prefijo /m (p.ej. /m/docs/pulsar-os/).
+ */
+import { getCollection } from "astro:content";
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import { buildTree, renderIndex, type FolderNode } from "../../lib/tree";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("docs");
+  const tree = buildTree(entries);
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const out: { params: { path: string | undefined }; props: { id: string | null; folderPath: string[] | null; title: string; subtitle?: string; up: { href: string; title: string } | null } }[] = [];
+
+  const home = entries.find((e) => e.id === "index.md" || e.id === "index");
+  out.push({ params: { path: undefined }, props: { id: home?.id ?? null, folderPath: [], title: "Inled Docs", up: null } });
+
+  const walk = (f: FolderNode, parent: { href: string; title: string }) => {
+    for (const c of f.children) {
+      const idx = c.docs.find((d) => d.slug === "index");
+      out.push({
+        params: { path: "docs/" + c.path.join("/") },
+        props: { id: idx?.id ?? null, folderPath: c.path, title: c.title, subtitle: c.subtitle, up: parent },
+      });
+      for (const d of c.docs.filter((d) => d.slug !== "index")) {
+        out.push({
+          params: { path: "docs/" + [...c.path, d.slug].join("/") },
+          props: { id: byId.has(d.id) ? d.id : null, folderPath: null, title: d.title, subtitle: d.subtitle, up: { href: "/m" + c.href, title: c.title } },
+        });
+      }
+      walk(c, { href: "/m" + c.href, title: c.title });
+    }
+  };
+  walk(tree, { href: "/m/", title: "Inled Docs" });
+  return out;
+}
+
+const { id, folderPath, title, subtitle, up } = Astro.props;
+const entries = await getCollection("docs");
+const tree = buildTree(entries);
+const entry = id ? entries.find((e) => e.id === id) : undefined;
+
+const lite = (html: string) =>
+  html
+    .replace(/href="\/docs\//g, 'href="/m/docs/')
+    .replace(/href="\/"/g, 'href="/m/"')
+    .replace(/<img /g, '<img style="max-width:100%;height:auto" ');
+
+let body = "";
+if (entry?.body) {
+  const md = await createMarkdownProcessor({ syntaxHighlight: false, gfm: true });
+  body = lite((await md.render(entry.body)).code).replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>/, ""); // el título ya se muestra arriba
+}
+
+let indexHtml = "";
+if (folderPath) {
+  const folder: FolderNode | undefined = folderPath.length === 0
+    ? tree
+    : folderPath.reduce<FolderNode | undefined>((n, seg) => n?.children.find((c) => c.slug === seg), tree);
+  if (folder) {
+    if (folderPath.length === 0) {
+      indexHtml = tree.children.map((c) => `<h2><a href="/m${c.href}">${c.title}</a></h2>${c.subtitle ? `<p>${c.subtitle}</p>` : ""}${lite(renderIndex(c))}`).join("");
+    } else {
+      indexHtml = lite(renderIndex(folder));
+    }
+  }
+}
+
+const full = Astro.url.pathname.replace(/^\/m/, "") || "/";
+const isHome = folderPath !== null && folderPath.length === 0;
+const SITE = Astro.site ?? new URL("https://help.inled.es");
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} - Inled Docs (lite)</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={new URL(full, SITE)} />
+    <style is:inline>
+      body{margin:0;padding:8px;word-wrap:break-word;font-family:Arial,Helvetica,sans-serif;font-size:100%;line-height:1.4;color:#000;background:#fff}
+      a{color:#0033cc}
+      h1{font-size:150%;margin:.4em 0}
+      h2{font-size:125%;margin:1em 0 .3em}
+      h3{font-size:110%;margin:1em 0 .3em}
+      h4{font-size:100%}
+      img{max-width:100%;height:auto}
+      pre{white-space:pre-wrap;word-wrap:break-word;overflow:auto;font-family:monospace;font-size:90%;background:#eee;border:1px solid #ccc;padding:4px}
+      code{font-family:monospace;background:#eee}
+      pre code{background:none;white-space:pre-wrap;word-wrap:break-word}
+      table{border-collapse:collapse;width:100%}
+      td,th{border:1px solid #999;padding:2px 4px;text-align:left;vertical-align:top;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}
+      blockquote{margin:.5em 0 .5em 4px;padding-left:8px;border-left:3px solid #999}
+      ul,ol{padding-left:22px;margin:.3em 0}
+      .bar{border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:6px}
+      .doc-index li{margin:.4em 0}
+      .doc-index small{display:block;color:#555}
+      .foot{border-top:1px solid #999;margin-top:14px;padding-top:4px;font-size:90%}
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <b><a href="/m/">Inled Docs</a></b> |
+      {up && !isHome && <span><a href={up.href}>&laquo; {up.title}</a> | </span>}
+      <a href={full}>Full version</a>
+    </div>
+
+    <h1>{title}</h1>
+    {subtitle && <p><i>{subtitle}</i></p>}
+    {indexHtml && <div set:html={indexHtml} />}
+    {body && <div set:html={body} />}
+
+    <div class="foot">
+      <a href="/m/">Home</a> |
+      <a href="/llms.txt">llms.txt</a> |
+      <a href="https://inled.es">inled.es</a>
+    </div>
+  </body>
+</html>
